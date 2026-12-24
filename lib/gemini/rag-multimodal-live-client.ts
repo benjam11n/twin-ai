@@ -7,25 +7,18 @@ import {
   LiveConfig,
 } from '@/types/multimodal-live-types';
 import { pcmToWav } from './audio.utils';
-import { MultimodalLiveAPIClientConnection, MultimodalLiveClient } from './multimodal-live-client';
-import { TranscriptionService } from '../transcription/transcription-service';
+import { MultimodalLiveClient } from './multimodal-live-client';
+import { transcribeAudio } from '../actions/gemini.action';
 import { blobToJSON } from '../utils';
 import { ConversationHistoryEntry } from '@/types';
 import { RAGDocument, RAGService } from '../rag/rag-service';
 
 export class RAGMultimodalLiveClient extends MultimodalLiveClient {
-  private transcriptionService: TranscriptionService;
-  private ragService: RAGService;
+  private ragService = new RAGService();
   private accumulatedPcmData: string[] = [];
   private conversationHistory: ConversationHistoryEntry[] = [];
   private ragInitialized: boolean = false;
   private documents: RAGDocument[] = [];
-
-  constructor(config: MultimodalLiveAPIClientConnection) {
-    super(config);
-    this.transcriptionService = new TranscriptionService(config.apiKey);
-    this.ragService = new RAGService(config.apiKey);
-  }
 
   /**
    * Add documents to the RAG system
@@ -167,12 +160,10 @@ export class RAGMultimodalLiveClient extends MultimodalLiveClient {
         this.emit('isTranscribing', true);
 
         try {
-          const fullPcmData = this.accumulatedPcmData.join('');
+          // Each chunk is padded base64, so decode before joining.
+          const fullPcmData = btoa(this.accumulatedPcmData.map(atob).join(''));
           const wavData = await pcmToWav(fullPcmData, 24000);
-          const transcription = await this.transcriptionService.transcribeAudio(
-            wavData,
-            'audio/wav',
-          );
+          const transcription = await transcribeAudio(wavData, 'audio/wav');
 
           // Add to conversation history
           this.conversationHistory.push({

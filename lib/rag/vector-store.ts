@@ -1,21 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { GoogleGenerativeAIEmbeddings } from '@langchain/google-genai';
 import { Document } from 'langchain/document';
 import { MemoryVectorStore } from 'langchain/vectorstores/memory';
+
+import { embedDocuments, embedQuery } from '../actions/gemini.action';
 
 /**
  * Vector store for storing and retrieving embedded documents
  */
 export class RAGVectorStore {
   private vectorStore: MemoryVectorStore | null = null;
-  private embeddingModel: GoogleGenerativeAIEmbeddings;
-
-  constructor(apiKey: string) {
-    this.embeddingModel = new GoogleGenerativeAIEmbeddings({
-      apiKey,
-      modelName: 'models/embedding-001',
-    });
-  }
 
   /**
    * Initialize the vector store with documents
@@ -26,7 +19,10 @@ export class RAGVectorStore {
       (doc) => new Document({ pageContent: doc.content, metadata: doc.metadata || {} }),
     );
 
-    this.vectorStore = await MemoryVectorStore.fromDocuments(docs, this.embeddingModel);
+    this.vectorStore = await MemoryVectorStore.fromDocuments(docs, {
+      embedDocuments,
+      embedQuery,
+    });
     return this.vectorStore;
   }
 

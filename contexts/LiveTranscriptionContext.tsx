@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
-import { TranscriptionService } from '@/lib/transcription/transcription-service';
+import { transcribeAudio as transcribe } from '@/lib/actions/gemini.action';
 
 interface TranscriptionContextType {
   startTranscription: () => Promise<void>;
@@ -14,7 +14,6 @@ interface TranscriptionContextType {
 
 interface TranscriptionProviderProps {
   children: React.ReactNode;
-  apiKey: string;
 }
 
 const TranscriptionContext = createContext<TranscriptionContextType | undefined>(undefined);
@@ -27,21 +26,13 @@ export const useTranscription = () => {
   return context;
 };
 
-export const TranscriptionProvider = ({ children, apiKey }: TranscriptionProviderProps) => {
+export const TranscriptionProvider = ({ children }: TranscriptionProviderProps) => {
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [transcription, setTranscription] = useState('');
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
-  const transcriptionServiceRef = useRef<TranscriptionService | null>(null);
-
-  // Initialize the transcription service
-  useEffect(() => {
-    if (apiKey) {
-      transcriptionServiceRef.current = new TranscriptionService(apiKey);
-    }
-  }, [apiKey]);
 
   // Function to convert blob to base64
   const convertBlobToBase64 = async (blob: Blob): Promise<string> => {
@@ -65,16 +56,7 @@ export const TranscriptionProvider = ({ children, apiKey }: TranscriptionProvide
     try {
       const base64Audio = await convertBlobToBase64(audioData);
 
-      if (!transcriptionServiceRef.current) {
-        throw new Error('Transcription service not initialized');
-      }
-
-      const result = await transcriptionServiceRef.current.transcribeAudio(
-        base64Audio,
-        audioData.type,
-      );
-
-      return result || '';
+      return await transcribe(base64Audio, audioData.type);
     } catch (error) {
       console.error('Error during transcription:', error);
       return '';

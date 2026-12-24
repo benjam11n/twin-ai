@@ -11,11 +11,7 @@ export interface RAGDocument {
  * Main RAG service that combines document processing and retrieval
  */
 export class RAGService {
-  private vectorStore: RAGVectorStore;
-
-  constructor(apiKey: string) {
-    this.vectorStore = new RAGVectorStore(apiKey);
-  }
+  private vectorStore = new RAGVectorStore();
 
   /**
    * Initialize the RAG service with documents

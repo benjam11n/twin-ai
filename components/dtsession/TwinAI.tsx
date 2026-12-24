@@ -1,3 +1,4 @@
+import { LIVE_MODEL } from '@/constants';
 import { useLiveAPIContext } from '@/contexts/LiveAPIContext';
 import { memo, useEffect } from 'react';
 
@@ -6,7 +7,7 @@ function TwinAIComponent() {
 
   useEffect(() => {
     setConfig({
-      model: 'models/gemini-2.0-flash-exp',
+      model: LIVE_MODEL,
       generationConfig: {
         responseModalities: 'audio',
         speechConfig: {

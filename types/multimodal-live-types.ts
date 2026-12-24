@@ -72,7 +72,8 @@ export type ClientContentMessage = {
 
 export type RealtimeInputMessage = {
   realtimeInput: {
-    mediaChunks: GenerativeContentBlob[];
+    audio?: GenerativeContentBlob;
+    video?: GenerativeContentBlob;
   };
 };
 

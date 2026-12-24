@@ -19,15 +19,6 @@ export const metadata: Metadata = {
   },
 };
 
-const API_KEY = process.env.GEMINI_API_KEY as string;
-
-if (typeof API_KEY !== 'string') {
-  throw new Error('set GEMINI_API_KEY in .env.local');
-}
-
-const host = 'generativelanguage.googleapis.com';
-const uri = `wss://${host}/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent`;
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -36,8 +27,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={` ${montserrat.variable} font-sans antialiased`}>
-        <LiveAPIProvider url={uri} apiKey={API_KEY}>
-          <TranscriptionProvider apiKey={API_KEY}>
+        <LiveAPIProvider>
+          <TranscriptionProvider>
             <ThemeProvider
               attribute="class"
               defaultTheme="system"

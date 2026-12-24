@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LIVE_MODEL } from '@/constants';
 import { audioContext } from '../lib/utils';
-import { MultimodalLiveAPIClientConnection } from '@/lib/gemini/multimodal-live-client';
 import { LiveConfig } from '@/types/multimodal-live-types';
 import { AudioStreamer } from '@/lib/gemini/audio-streamer';
 import VolMeterWorket from '@/lib/worklets/vol-meter';
@@ -37,19 +37,16 @@ export type UseLiveAPIWithRAGResults = {
   knowledgeBaseEntries: Array<RAGDocument>;
 };
 
-export function useLiveAPIWithRAG({
-  url,
-  apiKey,
-}: MultimodalLiveAPIClientConnection): UseLiveAPIWithRAGResults {
+export function useLiveAPIWithRAG(): UseLiveAPIWithRAGResults {
   const { patient } = useTherapySessionStore();
   const [knowledgeBaseEntries, setKnowledgeBaseEntries] = useState<RAGDocument[]>([]);
 
-  const client = useMemo(() => new RAGMultimodalLiveClient({ url, apiKey }), [url, apiKey]);
+  const client = useMemo(() => new RAGMultimodalLiveClient(), []);
 
   const audioStreamerRef = useRef<AudioStreamer | null>(null);
   const [connected, setConnected] = useState(false);
   const [config, setConfig] = useState<LiveConfig>({
-    model: 'models/gemini-2.0-flash-exp',
+    model: LIVE_MODEL,
   });
   const [volume, setVolume] = useState(0);
   const [aiTranscription, setAiTranscription] = useState<string>('');
@@ -115,6 +112,7 @@ export function useLiveAPIWithRAG({
     }
 
     client.disconnect();
+    await client.connect(config);
 
     // Fetch past sessions from the database
     const sessionsResult = await getPatientSessions({

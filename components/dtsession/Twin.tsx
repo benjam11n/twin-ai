@@ -20,8 +20,12 @@ export default function Twin({ patient }: { patient: IPatientDoc }) {
   const messagesRef = useRef<HTMLDivElement>(null);
   const { client, connected, connect, disconnect, aiTranscription, isModelTurn } =
     useLiveAPIContext();
-  const { conversationHistory, setConversationHistory } = useTherapySessionStore();
+  const { conversationHistory, setConversationHistory, setPatient } = useTherapySessionStore();
   const { log } = useLoggerStore();
+
+  useEffect(() => {
+    setPatient(patient);
+  }, [patient, setPatient]);
 
   useEffect(() => {
     client.on('log', log);

@@ -37,6 +37,7 @@ import {
   ToolResponseMessage,
   type LiveConfig,
 } from '../../types/multimodal-live-types';
+import { createLiveToken } from '../actions/gemini.action';
 import { blobToJSON, base64ToArrayBuffer } from '../utils';
 import { ConversationHistoryEntry } from '@/types';
 
@@ -60,10 +61,8 @@ interface MultimodalLiveClientEventTypes {
   isModelTurn: (isModelTurn: boolean) => void;
 }
 
-export type MultimodalLiveAPIClientConnection = {
-  url?: string;
-  apiKey: string;
-};
+const LIVE_URL =
+  'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
 
 /**
  * A event-emitting class that manages the connection to the websocket and emits
@@ -73,18 +72,12 @@ export type MultimodalLiveAPIClientConnection = {
 export class MultimodalLiveClient extends EventEmitter<MultimodalLiveClientEventTypes> {
   public ws: WebSocket | null = null;
   protected config: LiveConfig | null = null;
-  public url: string = '';
   public getConfig() {
     return { ...this.config };
   }
 
-  constructor({ url, apiKey }: MultimodalLiveAPIClientConnection) {
+  constructor() {
     super();
-    url =
-      url ||
-      `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent`;
-    url += `?key=${apiKey}`;
-    this.url = url;
     this.send = this.send.bind(this);
   }
 
@@ -97,10 +90,11 @@ export class MultimodalLiveClient extends EventEmitter<MultimodalLiveClientEvent
     this.emit('log', log);
   }
 
-  connect(config: LiveConfig): Promise<boolean> {
+  async connect(config: LiveConfig): Promise<boolean> {
     this.config = config;
 
-    const ws = new WebSocket(this.url);
+    const token = await createLiveToken();
+    const ws = new WebSocket(`${LIVE_URL}?access_token=${token}`);
 
     ws.addEventListener('message', async (evt: MessageEvent) => {
       if (evt.data instanceof Blob) {
@@ -112,7 +106,7 @@ export class MultimodalLiveClient extends EventEmitter<MultimodalLiveClientEvent
     return new Promise((resolve, reject) => {
       const onError = (ev: Event) => {
         this.disconnect(ws);
-        const message = `Could not connect to "${this.url}"`;
+        const message = 'Could not connect to Gemini';
         this.log(`server.${ev.type}`, message);
         reject(new Error(message));
       };
@@ -260,12 +254,12 @@ export class MultimodalLiveClient extends EventEmitter<MultimodalLiveClientEvent
     const message =
       hasAudio && hasVideo ? 'audio + video' : hasAudio ? 'audio' : hasVideo ? 'video' : 'unknown';
 
-    const data: RealtimeInputMessage = {
-      realtimeInput: {
-        mediaChunks: chunks,
-      },
-    };
-    this._sendDirect(data);
+    for (const chunk of chunks) {
+      const data: RealtimeInputMessage = {
+        realtimeInput: chunk.mimeType.includes('audio') ? { audio: chunk } : { video: chunk },
+      };
+      this._sendDirect(data);
+    }
     this.log(`client.realtimeInput`, message);
   }
 

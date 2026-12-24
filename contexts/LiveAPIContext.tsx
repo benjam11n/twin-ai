@@ -23,12 +23,10 @@ const LiveAPIContext = createContext<UseLiveAPIWithRAGResults | undefined>(undef
 
 export type LiveAPIProviderProps = {
   children: ReactNode;
-  url?: string;
-  apiKey: string;
 };
 
-export const LiveAPIProvider: FC<LiveAPIProviderProps> = ({ url, apiKey, children }) => {
-  const liveAPI = useLiveAPIWithRAG({ url, apiKey });
+export const LiveAPIProvider: FC<LiveAPIProviderProps> = ({ children }) => {
+  const liveAPI = useLiveAPIWithRAG();
 
   return <LiveAPIContext.Provider value={liveAPI}>{children}</LiveAPIContext.Provider>;
 };

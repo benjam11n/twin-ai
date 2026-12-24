@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Mic, MicOff, Save, Trash2 } from 'lucide-react';
@@ -135,9 +135,10 @@ export default function LiveTherapySession({ patient }: { patient: IPatientDoc }
     toast.info('Session data cleared');
   };
 
-  // Clean up on unmount
+  // Clean up on unmount only. The ref keeps the latest values without re-running the cleanup.
+  const cleanupRef = useRef(() => {});
   useEffect(() => {
-    return () => {
+    cleanupRef.current = () => {
       if (timerInterval) {
         clearInterval(timerInterval);
       }
@@ -145,7 +146,8 @@ export default function LiveTherapySession({ patient }: { patient: IPatientDoc }
         stopTranscription();
       }
     };
-  }, [timerInterval, isRecording, stopTranscription]);
+  });
+  useEffect(() => () => cleanupRef.current(), []);
 
   return (
     <div className="space-y-8 py-8">

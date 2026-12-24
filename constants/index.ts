@@ -38,3 +38,5 @@ export const FEATURES = [
       'Practice difficult therapeutic scenarios and crisis interventions in a risk-free environment before applying techniques with real patients.',
   },
 ];
+
+export const LIVE_MODEL = 'models/gemini-4-live';
